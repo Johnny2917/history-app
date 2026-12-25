@@ -1,9 +1,9 @@
-const CACHE_NAME = 'history-app-v2';
+const CACHE_NAME = 'history-app-v3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './stories.js',
+  './stories.js?v=2',
   './app.js',
   './manifest.json',
   './icon.svg'
@@ -25,18 +25,18 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// 联网优先拉取最新内容并顺手更新离线缓存；断网时自动回退到本地缓存
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (!response || response.status !== 200 || response.type !== 'basic') {
-          return response;
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         return response;
-      }).catch(() => caches.match('./index.html'));
-    })
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
   );
 });
