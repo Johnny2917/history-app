@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#9E2A2B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="读史明智" />
+  <title>读史明智 · 古代史随身读</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand" id="homeBtn">
+      <div class="brand-seal">史</div>
+      <div>
+        <div class="brand-title">读史明智</div>
+      </div>
+      <span class="offline-badge" id="offlineBadge">支持离线</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="fontDownBtn" title="缩小字号">A-</button>
+      <button class="icon-btn" id="fontUpBtn" title="放大字号">A+</button>
+      <button class="icon-btn" id="themeBtn" title="切换夜间模式">夜间</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 列表视图 -->
+    <section class="list-view" id="listView">
+      <div class="controls">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="搜索人物、典故或思维主题（如：霍去病、苏轼、心理战）..."
+        />
+        <div class="era-tabs" id="eraTabs">
+          <button class="tab-btn active" data-era="全部">全部</button>
+          <button class="tab-btn" data-era="两汉三国">两汉三国</button>
+          <button class="tab-btn" data-era="唐宋">唐宋</button>
+          <button class="tab-btn" data-era="明朝">明朝</button>
+          <button class="tab-btn" data-era="收藏">★ 收藏</button>
+        </div>
+      </div>
+      <div class="story-grid" id="storyGrid"></div>
+    </section>
+
+    <!-- 阅读视图 -->
+    <section class="reader-view" id="readerView">
+      <div class="reader-toolbar">
+        <button class="back-btn" id="backBtn">← 返回目录</button>
+        <div class="reader-controls">
+          <button class="icon-btn" id="layoutToggleBtn">切换：上下对照</button>
+          <button class="icon-btn" id="bookmarkBtn">☆ 收藏</button>
+          <button class="icon-btn" id="readBtn">○ 标记已读</button>
+        </div>
+      </div>
+
+      <article id="readerContent"></article>
+    </section>
+  </main>
+
+  <script src="./stories.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

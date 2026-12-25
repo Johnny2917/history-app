@@ -1,0 +1,18 @@
+{
+  "name": "读史明智 · 古代史随身读",
+  "short_name": "读史明智",
+  "description": "离线阅读中国古代名将、文人、能臣故事，文言文大白话左右对照，以史为鉴提升思维。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F4EC",
+  "theme_color": "#9E2A2B",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
