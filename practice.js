@@ -103,11 +103,14 @@
   function loadState() {
     const defaultState = {
       subTab: new Date().getHours() >= 18 ? 'night' : 'morning',
-      readMode: 'breath', // 'breath' | 'modern' | 'classical' | 'custom'
+      readMode: 'breath', // 'breath' | 'modern' | 'classical' | 'zpd' | 'custom'
       storyIndex: -1,
       paraIndex: 0,
+      zpdIndex: 0,
+      zpdParaIndex: 0,
+      zpdQuizOpen: {},
       customText: DEFAULT_CUSTOM_TEXT,
-      nightCategory: 'history', // 'history' | 'research' | 'daily'
+      nightCategory: 'history', // 'history' | 'zpd' | 'research' | 'daily'
       nightTopicIdx: 0,
       nightStoryIdx: 0,
       logs: {}, // { 'YYYY-MM-DD': { morning: bool, night: bool } }
@@ -136,20 +139,46 @@
     return window.HISTORY_STORIES || [];
   }
 
+  function getZpdArticles() {
+    return window.ZPD_ARTICLES || [];
+  }
+
+  function getZpdParagraphs(article) {
+    if (!article || !article.sections) return [];
+    const list = [];
+    article.sections.forEach((sec) => {
+      (sec.paragraphs || []).forEach((p) => {
+        list.push({ heading: sec.heading, text: p });
+      });
+    });
+    return list;
+  }
+
   function ensureStoryIndices() {
     const stories = getStories();
-    if (!stories.length) return;
-    const daySeed = Number(getTodayKey().replace(/-/g, '')) || 1;
-    if (pState.storyIndex < 0 || pState.storyIndex >= stories.length) {
-      pState.storyIndex = daySeed % stories.length;
-      pState.paraIndex = 0;
+    if (stories.length) {
+      const daySeed = Number(getTodayKey().replace(/-/g, '')) || 1;
+      if (pState.storyIndex < 0 || pState.storyIndex >= stories.length) {
+        pState.storyIndex = daySeed % stories.length;
+        pState.paraIndex = 0;
+      }
+      const story = stories[pState.storyIndex];
+      if (!story.paragraphs || pState.paraIndex >= story.paragraphs.length) {
+        pState.paraIndex = 0;
+      }
+      if (pState.nightStoryIdx < 0 || pState.nightStoryIdx >= stories.length) {
+        pState.nightStoryIdx = (daySeed + 3) % stories.length;
+      }
     }
-    const story = stories[pState.storyIndex];
-    if (!story.paragraphs || pState.paraIndex >= story.paragraphs.length) {
-      pState.paraIndex = 0;
-    }
-    if (pState.nightStoryIdx < 0 || pState.nightStoryIdx >= stories.length) {
-      pState.nightStoryIdx = (daySeed + 3) % stories.length;
+    const zpd = getZpdArticles();
+    if (zpd.length) {
+      if (pState.zpdIndex < 0 || pState.zpdIndex >= zpd.length) {
+        pState.zpdIndex = 0;
+      }
+      const zParas = getZpdParagraphs(zpd[pState.zpdIndex]);
+      if (pState.zpdParaIndex < 0 || pState.zpdParaIndex >= zParas.length) {
+        pState.zpdParaIndex = 0;
+      }
     }
   }
 
@@ -298,12 +327,14 @@
       <div class="practice-subtabs" id="practiceSubtabs">
         <button class="subtab-btn ${pState.subTab === 'morning' ? 'active' : ''}" data-sub="morning">🌅 起床后 · 3分钟稳气朗读</button>
         <button class="subtab-btn ${pState.subTab === 'night' ? 'active' : ''}" data-sub="night">🌙 睡前 · 3-5分钟脱稿复述</button>
+        <button class="subtab-btn ${pState.subTab === 'zpd' ? 'active' : ''}" data-sub="zpd">🧠 每日认知拓展（ZPD）</button>
         <button class="subtab-btn ${pState.subTab === 'kit' ? 'active' : ''}" data-sub="kit">⚡ 上台急救 &amp; 嘴瓢本</button>
       </div>
 
       <div id="practiceBody">
         ${pState.subTab === 'morning' ? renderMorningHtml(todayLog) : ''}
         ${pState.subTab === 'night' ? renderNightHtml(todayLog, today) : ''}
+        ${pState.subTab === 'zpd' ? renderZpdHtml() : ''}
         ${pState.subTab === 'kit' ? renderKitHtml() : ''}
       </div>
     `;
@@ -315,6 +346,10 @@
     const stories = getStories();
     const story = stories[pState.storyIndex];
     const para = story ? story.paragraphs[pState.paraIndex] : null;
+    const zpdList = getZpdArticles();
+    const zpdArt = zpdList[pState.zpdIndex];
+    const zpdParas = getZpdParagraphs(zpdArt);
+    const zpdPara = zpdParas[pState.zpdParaIndex];
 
     let readHtml = '';
     if (pState.readMode === 'custom') {
@@ -324,6 +359,12 @@
         <div class="breath-text-box" id="customBreathPreview">
           ${renderBreathLinesHtml(lines)}
         </div>
+      `;
+    } else if (pState.readMode === 'zpd' && zpdPara) {
+      const lines = splitToBreathLines(zpdPara.text);
+      readHtml = `
+        <div class="zpd-read-heading">${escapeHtml(zpdPara.heading)}</div>
+        <div class="breath-text-box">${renderBreathLinesHtml(lines)}</div>
       `;
     } else if (para) {
       if (pState.readMode === 'breath') {
@@ -392,14 +433,34 @@
 
         <div class="material-toolbar">
           <div class="mode-pills" id="readModePills">
-            <button class="mini-pill ${pState.readMode === 'breath' ? 'active' : ''}" data-rmode="breath">⚡ 短句换气版</button>
-            <button class="mini-pill ${pState.readMode === 'modern' ? 'active' : ''}" data-rmode="modern">💬 大白话整段</button>
+            <button class="mini-pill ${pState.readMode === 'breath' ? 'active' : ''}" data-rmode="breath">⚡ 历史短句换气</button>
+            <button class="mini-pill ${pState.readMode === 'zpd' ? 'active' : ''}" data-rmode="zpd">🧠 每日认知（ZPD）</button>
+            <button class="mini-pill ${pState.readMode === 'modern' ? 'active' : ''}" data-rmode="modern">💬 历史大白话</button>
             <button class="mini-pill ${pState.readMode === 'classical' ? 'active' : ''}" data-rmode="classical">📜 文言原文</button>
             <button class="mini-pill ${pState.readMode === 'custom' ? 'active' : ''}" data-rmode="custom">🔬 自贴专业稿</button>
           </div>
 
           ${
-            pState.readMode !== 'custom' && story
+            pState.readMode === 'zpd' && zpdArt
+              ? `
+            <div class="story-picker-row">
+              <select class="story-select" id="morningZpdSelect">
+                ${zpdList
+                  .map(
+                    (a, idx) =>
+                      `<option value="${idx}" ${idx === pState.zpdIndex ? 'selected' : ''}>Day ${a.day} · ${escapeHtml(a.title)}</option>`
+                  )
+                  .join('')}
+              </select>
+              <button class="icon-btn" id="prevZpdParaBtn">上一段</button>
+              <button class="icon-btn" id="nextZpdParaBtn">下一段</button>
+            </div>
+            <div class="material-meta">
+              当前认知素材：<strong>Day ${zpdArt.day} · ${escapeHtml(zpdArt.domain)}</strong>（第 ${pState.zpdParaIndex + 1} / ${zpdParas.length} 段）
+              <button class="link-btn" id="jumpZpdFullBtn">看完整文章 &amp; 3道检验题 →</button>
+            </div>
+          `
+              : pState.readMode !== 'custom' && story
               ? `
             <div class="story-picker-row">
               <select class="story-select" id="morningStorySelect">
@@ -461,8 +522,25 @@
     const stories = getStories();
     const checks = pState.checks[today] || [false, false, false];
 
+    const zpdList = getZpdArticles();
     let topicCardHtml = '';
-    if (pState.nightCategory === 'history' && stories.length) {
+    if (pState.nightCategory === 'zpd' && zpdList.length) {
+      const zArt = zpdList[pState.zpdIndex % zpdList.length];
+      topicCardHtml = `
+        <div class="topic-box">
+          <div class="topic-badge">🧠 认知拓展脱稿复述（用 2 分钟讲懂今天学的新原理）</div>
+          <div class="topic-title">Day ${zArt.day} · ${escapeHtml(zArt.title)}</div>
+          <div class="topic-meta">${escapeHtml(zArt.domain)} · ${escapeHtml(zArt.difficulty)}</div>
+          <div class="topic-hint">
+            建议套路：先说<strong>核心原理是什么</strong> → 举<strong>1 个跨学科案例</strong>（别看原文！）→ 说<strong>怎么迁移到你自己的科研或表达里</strong>。
+          </div>
+          <div class="topic-actions">
+            <button class="icon-btn" id="nextNightTopicBtn">🎲 换一篇认知文章</button>
+            <button class="link-btn" id="jumpNightZpdBtn">讲完去核对原文 &amp; 做检验题 →</button>
+          </div>
+        </div>
+      `;
+    } else if (pState.nightCategory === 'history' && stories.length) {
       const st = stories[pState.nightStoryIdx % stories.length];
       topicCardHtml = `
         <div class="topic-box">
@@ -530,6 +608,7 @@
 
         <div class="mode-pills" id="nightCatPills">
           <button class="mini-pill ${pState.nightCategory === 'history' ? 'active' : ''}" data-ncat="history">📚 读史脱稿复述</button>
+          <button class="mini-pill ${pState.nightCategory === 'zpd' ? 'active' : ''}" data-ncat="zpd">🧠 认知拓展复述</button>
           <button class="mini-pill ${pState.nightCategory === 'research' ? 'active' : ''}" data-ncat="research">🔬 科研/专业复盘</button>
           <button class="mini-pill ${pState.nightCategory === 'daily' ? 'active' : ''}" data-ncat="daily">☕ 日常轻松聊</button>
         </div>
@@ -593,6 +672,94 @@
         <button class="checkin-btn ${todayLog.night ? 'done' : ''}" id="checkinNightBtn">
           ${todayLog.night ? '✓ 今日睡前训练已打卡（点击取消）' : '🌙 完成今日睡前脱稿训练 · 打卡'}
         </button>
+      </div>
+    `;
+  }
+
+  function renderZpdHtml() {
+    const zpdList = getZpdArticles();
+    if (!zpdList.length) {
+      return '<div class="empty-state">暂无认知拓展文章。</div>';
+    }
+    const art = zpdList[pState.zpdIndex];
+    const openMap = pState.zpdQuizOpen || {};
+
+    return `
+      <div class="practice-card">
+        <div class="zpd-top-bar">
+          <select class="story-select" id="zpdArticleSelect">
+            ${zpdList
+              .map(
+                (a, idx) =>
+                  `<option value="${idx}" ${idx === pState.zpdIndex ? 'selected' : ''}>Day ${a.day}（${a.date}）· ${escapeHtml(a.title)}</option>`
+              )
+              .join('')}
+          </select>
+          <button class="primary-btn" id="sendZpdToMorningBtn">🌅 去起床板块朗读</button>
+        </div>
+
+        <div class="zpd-meta-pills">
+          <span class="step-badge accent">Day ${art.day} · ${escapeHtml(art.date)}</span>
+          <span class="step-badge">${escapeHtml(art.domain)}</span>
+          <span class="step-badge">${escapeHtml(art.difficulty)}</span>
+        </div>
+
+        <h2 class="zpd-title">${escapeHtml(art.title)}</h2>
+        <div class="zpd-subtitle">${escapeHtml(art.subtitle)}</div>
+
+        <div class="zpd-bridge">
+          <div><strong>🎯 ${escapeHtml(art.anchor)}</strong></div>
+          <div><strong>🚀 ${escapeHtml(art.leap)}</strong></div>
+        </div>
+
+        <div class="zpd-sections">
+          ${art.sections
+            .map(
+              (sec) => `
+            <div class="zpd-section">
+              <h3>${escapeHtml(sec.heading)}</h3>
+              ${sec.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+
+        <div class="zpd-refs">
+          <h4>🔗 可核实参考来源</h4>
+          <ul>
+            ${art.references
+              .map(
+                (ref) =>
+                  `<li><a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.title)}</a></li>`
+              )
+              .join('')}
+          </ul>
+        </div>
+      </div>
+
+      <div class="practice-card">
+        <div class="step-header">
+          <span class="step-badge accent">核心原理自测</span>
+          <h3>3 道具体检验题（先自己口头作答，再点开核对）</h3>
+        </div>
+        <div class="zpd-quiz-list">
+          ${art.quiz
+            .map((item, idx) => {
+              const qKey = `${art.id}_${idx}`;
+              const isOpen = !!openMap[qKey];
+              return `
+                <div class="zpd-quiz-item">
+                  <div class="zpd-quiz-q">${escapeHtml(item.q)}</div>
+                  <button class="icon-btn zpd-quiz-toggle" data-qkey="${qKey}">
+                    ${isOpen ? '收起参考答案 ▲' : '查看参考答案 ▼'}
+                  </button>
+                  ${isOpen ? `<div class="zpd-quiz-a"><strong>参考答案：</strong>${escapeHtml(item.answer)}</div>` : ''}
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
       </div>
     `;
   }
@@ -897,6 +1064,47 @@
       });
     }
 
+    const morningZpdSelect = document.getElementById('morningZpdSelect');
+    if (morningZpdSelect) {
+      morningZpdSelect.addEventListener('change', () => {
+        pState.zpdIndex = Number(morningZpdSelect.value);
+        pState.zpdParaIndex = 0;
+        saveState();
+        renderPractice();
+      });
+    }
+
+    const prevZpdParaBtn = document.getElementById('prevZpdParaBtn');
+    if (prevZpdParaBtn) {
+      prevZpdParaBtn.addEventListener('click', () => {
+        const zParas = getZpdParagraphs(getZpdArticles()[pState.zpdIndex]);
+        if (!zParas.length) return;
+        pState.zpdParaIndex = (pState.zpdParaIndex - 1 + zParas.length) % zParas.length;
+        saveState();
+        renderPractice();
+      });
+    }
+
+    const nextZpdParaBtn = document.getElementById('nextZpdParaBtn');
+    if (nextZpdParaBtn) {
+      nextZpdParaBtn.addEventListener('click', () => {
+        const zParas = getZpdParagraphs(getZpdArticles()[pState.zpdIndex]);
+        if (!zParas.length) return;
+        pState.zpdParaIndex = (pState.zpdParaIndex + 1) % zParas.length;
+        saveState();
+        renderPractice();
+      });
+    }
+
+    const jumpZpdFullBtn = document.getElementById('jumpZpdFullBtn');
+    if (jumpZpdFullBtn) {
+      jumpZpdFullBtn.addEventListener('click', () => {
+        pState.subTab = 'zpd';
+        saveState();
+        renderPractice();
+      });
+    }
+
     const customReadInput = document.getElementById('customReadInput');
     if (customReadInput) {
       customReadInput.addEventListener('input', () => {
@@ -950,9 +1158,21 @@
         if (pState.nightCategory === 'history') {
           const len = getStories().length || 1;
           pState.nightStoryIdx = (pState.nightStoryIdx + 1) % len;
+        } else if (pState.nightCategory === 'zpd') {
+          const len = getZpdArticles().length || 1;
+          pState.zpdIndex = (pState.zpdIndex + 1) % len;
         } else {
           pState.nightTopicIdx = pState.nightTopicIdx + 1;
         }
+        saveState();
+        renderPractice();
+      });
+    }
+
+    const jumpNightZpdBtn = document.getElementById('jumpNightZpdBtn');
+    if (jumpNightZpdBtn) {
+      jumpNightZpdBtn.addEventListener('click', () => {
+        pState.subTab = 'zpd';
         saveState();
         renderPractice();
       });
@@ -1015,6 +1235,38 @@
         renderPractice();
       });
     }
+
+    // ZPD Reader events
+    const zpdArticleSelect = document.getElementById('zpdArticleSelect');
+    if (zpdArticleSelect) {
+      zpdArticleSelect.addEventListener('change', () => {
+        pState.zpdIndex = Number(zpdArticleSelect.value);
+        pState.zpdParaIndex = 0;
+        saveState();
+        renderPractice();
+      });
+    }
+
+    const sendZpdToMorningBtn = document.getElementById('sendZpdToMorningBtn');
+    if (sendZpdToMorningBtn) {
+      sendZpdToMorningBtn.addEventListener('click', () => {
+        pState.subTab = 'morning';
+        pState.readMode = 'zpd';
+        pState.zpdParaIndex = 0;
+        saveState();
+        renderPractice();
+      });
+    }
+
+    document.querySelectorAll('.zpd-quiz-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.qkey;
+        if (!pState.zpdQuizOpen) pState.zpdQuizOpen = {};
+        pState.zpdQuizOpen[key] = !pState.zpdQuizOpen[key];
+        saveState();
+        renderPractice();
+      });
+    });
 
     // Kit events
     const addRepBtn = document.getElementById('addRepBtn');

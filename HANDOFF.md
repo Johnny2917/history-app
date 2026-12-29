@@ -32,7 +32,8 @@
 | `index.html` | 页面骨架（主导航 + 列表视图 + 阅读视图 + 每日表达训练视图），引入 `?v=4` 资源并注册 Service Worker |
 | `styles.css` | 宣纸米白 / 夜间护眼双主题、响应式网格（手机1列 / iPad 2~3列）、左右/上下对照与早晚训练卡片样式 |
 | `app.js` | 核心交互逻辑：主视图切换、筛选、搜索、阅读器渲染、收藏/已读/笔记/偏好存取（键名：`history_app_state_v1`） |
-| `practice.js` | **每日表达训练模块**：起床后稳气呼吸计时、历史短句换气拆行与朗读计时、睡前脱稿三步骨架与本地录音回听、上台急救与嘴瓢词替换本（键名：`history_practice_state_v1`） |
+| `practice.js` | **每日表达训练模块**：起床后稳气呼吸计时、历史/ZPD短句换气拆行与朗读计时、睡前脱稿三步骨架与本地录音回听、每日认知拓展阅读与自测、上台急救与嘴瓢词替换本（键名：`history_practice_state_v1`） |
+| `zpd_articles.js` | **每日认知拓展（ZPD）文章库**，挂载在 `window.ZPD_ARTICLES`，每篇含已知锚点、拓展边界、正文段落、真实参考来源链接及 3 道具体检验题，直接作为起床朗读与睡前复述素材 |
 | `stories.js` | **核心内容库**，挂载在 `window.HISTORY_STORIES` 数组中 |
 | `sw.js` | Service Worker，采用 **Network-First（联网优先拉最新并更新缓存，断网自动回退本地缓存）** 策略 |
 | `manifest.json` | PWA 清单（名称、主题色 `#9E2A2B`、全屏模式 `standalone`） |
@@ -104,11 +105,14 @@
 
 **每次更新 `stories.js` 或代码时，必须同步做以下两件事（否则手机/iPad 可能读到旧缓存）**：
 1. 在 `sw.js` 中递增版本号：
-   - `CACHE_NAME` 递增（当前为 `history-app-v4`，下次改为 `history-app-v5`）。
-   - `ASSETS` 中的 `?v=4` 同步递增（改为 `?v=5`）。
-2. 在 `index.html` 中同步修改 `<link>` / `<script>` 的 `?v=4` 为对应新版本号。
+   - `CACHE_NAME` 递增（当前为 `history-app-v5`，下次改为 `history-app-v6`）。
+   - `ASSETS` 中的 `?v=5` 同步递增（改为 `?v=6`）。
+2. 在 `index.html` 中同步修改 `<link>` / `<script>` 的 `?v=5` 为对应新版本号。
 
-**提醒用户上传**：只需把修改过的文件（本次为 `index.html`、`styles.css`、`app.js`、`practice.js`、`sw.js`、`HANDOFF.md`）拖进 GitHub 覆盖并 `Commit changes`，等待 1~2 分钟后，手机/iPad 联网刷新即可自动更新离线缓存。
+**提醒用户上传**：只需把修改过的文件（本次为 `index.html`、`styles.css`、`app.js`、`practice.js`、`zpd_articles.js`、`sw.js`、`HANDOFF.md`）拖进 GitHub 覆盖并 `Commit changes`，等待 1~2 分钟后，手机/iPad 联网刷新即可自动更新离线缓存。
+
+### 已收录 ZPD 每日认知拓展文章清单（避免重复）
+1. `zpd-001-impedance-matching`（Day 1 · 2026-12-29）— 《从微同轴滤波器到人耳与演讲：万物通用的「阻抗匹配」底层逻辑》（射频共轭匹配 50% 效率上限 vs 电网高效输电 × 生物声学中耳听小骨 99.9% 反射补偿 × 香农信道与 Cowan 工作记忆 4 组块上限）
 
 ---
 

@@ -1,11 +1,12 @@
-const CACHE_NAME = 'history-app-v4';
+const CACHE_NAME = 'history-app-v5';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=4',
-  './stories.js?v=4',
-  './practice.js?v=4',
-  './app.js?v=4',
+  './styles.css?v=5',
+  './stories.js?v=5',
+  './zpd_articles.js?v=5',
+  './practice.js?v=5',
+  './app.js?v=5',
   './manifest.json',
   './icon.svg'
 ];

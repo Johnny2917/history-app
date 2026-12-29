@@ -1222,3 +1222,127 @@ body.dark .cm-row.ok {
   color: var(--text);
   margin-top: 2px;
 }
+
+/* ==================== 每日认知拓展（ZPD） ==================== */
+.zpd-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.zpd-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.zpd-title {
+  margin: 4px 0 6px;
+  font-size: 21px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.zpd-subtitle {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.zpd-bridge {
+  background: var(--blue-soft);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--blue);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.zpd-section {
+  margin-bottom: 16px;
+}
+
+.zpd-section h3 {
+  margin: 0 0 8px;
+  font-size: 16.5px;
+  color: var(--accent);
+}
+
+.zpd-section p {
+  margin: 0 0 10px;
+  font-size: var(--font-size);
+  line-height: 1.8;
+  color: var(--text);
+}
+
+.zpd-read-heading {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue);
+  margin-bottom: 8px;
+}
+
+.zpd-refs {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.zpd-refs h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.zpd-refs ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.zpd-refs li {
+  margin-bottom: 6px;
+}
+
+.zpd-refs a {
+  color: var(--blue);
+  word-break: break-all;
+}
+
+.zpd-quiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.zpd-quiz-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.zpd-quiz-q {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.zpd-quiz-a {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.65;
+}
