@@ -10,7 +10,7 @@
   <title>读史明智 · 古代史随身读</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <header class="app-header">
@@ -29,6 +29,12 @@
   </header>
 
   <main class="container">
+    <!-- 顶层模式切换 -->
+    <nav class="main-nav" id="mainNav" aria-label="主功能切换">
+      <button class="main-nav-btn active" data-main="history">📚 读史明智</button>
+      <button class="main-nav-btn" data-main="practice">🎙️ 每日表达训练</button>
+    </nav>
+
     <!-- 列表视图 -->
     <section class="list-view" id="listView">
       <div class="controls">
@@ -62,10 +68,14 @@
 
       <article id="readerContent"></article>
     </section>
+
+    <!-- 每日表达训练视图 -->
+    <section class="practice-view" id="practiceView"></section>
   </main>
 
-  <script src="./stories.js?v=2"></script>
-  <script src="./app.js"></script>
+  <script src="./stories.js?v=4"></script>
+  <script src="./practice.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

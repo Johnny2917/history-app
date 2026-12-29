@@ -3,6 +3,7 @@
   const STORAGE_KEY = 'history_app_state_v1';
 
   const defaultState = {
+    mainTab: 'history',
     era: '全部',
     query: '',
     dark: false,
@@ -32,8 +33,10 @@
   }
 
   // DOM Elements
+  const mainNav = document.getElementById('mainNav');
   const listView = document.getElementById('listView');
   const readerView = document.getElementById('readerView');
+  const practiceView = document.getElementById('practiceView');
   const storyGrid = document.getElementById('storyGrid');
   const readerContent = document.getElementById('readerContent');
   const searchInput = document.getElementById('searchInput');
@@ -101,18 +104,49 @@
       .join('');
   }
 
+  function switchMainTab(tab) {
+    state.mainTab = tab;
+    saveState();
+    if (mainNav) {
+      mainNav.querySelectorAll('.main-nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.main === tab));
+    }
+    currentStoryId = null;
+    readerView.classList.remove('active');
+    if (tab === 'practice') {
+      listView.classList.add('hidden');
+      if (practiceView) {
+        practiceView.classList.add('active');
+        if (window.PracticeModule) window.PracticeModule.render();
+      }
+    } else {
+      if (practiceView) {
+        practiceView.classList.remove('active');
+        if (window.PracticeModule) window.PracticeModule.stopTimers();
+      }
+      listView.classList.remove('hidden');
+      renderList();
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   function openStory(id) {
     const story = stories.find((s) => s.id === id);
     if (!story) return;
     currentStoryId = id;
 
     listView.classList.add('hidden');
+    if (practiceView) {
+      practiceView.classList.remove('active');
+      if (window.PracticeModule) window.PracticeModule.stopTimers();
+    }
     readerView.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'instant' });
 
     updateReaderButtons();
     renderReaderContent(story);
   }
+
+  window.openHistoryStory = openStory;
 
   function updateReaderButtons() {
     if (!currentStoryId) return;
@@ -187,11 +221,23 @@
   function closeStory() {
     currentStoryId = null;
     readerView.classList.remove('active');
-    listView.classList.remove('hidden');
-    renderList();
+    if (state.mainTab === 'practice' && practiceView) {
+      practiceView.classList.add('active');
+      if (window.PracticeModule) window.PracticeModule.render();
+    } else {
+      listView.classList.remove('hidden');
+      renderList();
+    }
   }
 
   // Events
+  if (mainNav) {
+    mainNav.addEventListener('click', (e) => {
+      const btn = e.target.closest('.main-nav-btn');
+      if (!btn) return;
+      switchMainTab(btn.dataset.main);
+    });
+  }
   storyGrid.addEventListener('click', (e) => {
     const card = e.target.closest('.story-card');
     if (card) openStory(card.dataset.id);
@@ -212,7 +258,7 @@
   });
 
   backBtn.addEventListener('click', closeStory);
-  homeBtn.addEventListener('click', closeStory);
+  homeBtn.addEventListener('click', () => switchMainTab('history'));
 
   themeBtn.addEventListener('click', () => {
     state.dark = !state.dark;
@@ -266,5 +312,9 @@
   // Init
   applyPreferences();
   updateOnlineStatus();
-  renderList();
+  if (state.mainTab === 'practice') {
+    switchMainTab('practice');
+  } else {
+    renderList();
+  }
 })();
